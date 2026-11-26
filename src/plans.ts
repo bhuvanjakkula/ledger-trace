@@ -57,7 +57,7 @@ export const PRICING_PLANS: PricingPlan[] = [
       `Priority Support (${SUPPORT_EMAIL})`,
     ],
     ctaLabel: 'Subscribe to Professional — $149/mo',
-    stripeUrl: 'https://buy.stripe.com/aFaeV57ds9y53mLasu2oE0P',
+    stripeUrl: 'https://buy.stripe.com/dRmfZ99lA11zg9xcAC2oE0R',
   },
   {
     id: 'enterprise',

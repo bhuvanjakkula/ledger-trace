@@ -38,7 +38,7 @@ PRICING_PLANS = {
         "currency": "USD",
         "tagline": "For CPA firms, controllers & growing finance departments",
         "monthly_tx_limit": "100,000 transactions / mo",
-        "stripe_url": "https://buy.stripe.com/aFaeV57ds9y53mLasu2oE0P",
+        "stripe_url": "https://buy.stripe.com/dRmfZ99lA11zg9xcAC2oE0R",
     },
     "enterprise": {
         "id": "enterprise",
