@@ -12,6 +12,7 @@ export interface PricingPlan {
   txLimit: string;
   features: string[];
   ctaLabel: string;
+  stripeUrl: string;
 }
 
 export const SUPPORT_EMAIL = 'contact@apolloaiglobalcompany.com';
@@ -34,6 +35,7 @@ export const PRICING_PLANS: PricingPlan[] = [
       `Standard Email Support (${SUPPORT_EMAIL})`,
     ],
     ctaLabel: 'Subscribe to Starter — $49/mo',
+    stripeUrl: 'https://buy.stripe.com/cNifZ969ofWt1eDbwy2oE0Q',
   },
   {
     id: 'professional',
@@ -55,6 +57,7 @@ export const PRICING_PLANS: PricingPlan[] = [
       `Priority Support (${SUPPORT_EMAIL})`,
     ],
     ctaLabel: 'Subscribe to Professional — $149/mo',
+    stripeUrl: 'https://buy.stripe.com/aFaeV57ds9y53mLasu2oE0P',
   },
   {
     id: 'enterprise',
@@ -74,6 +77,7 @@ export const PRICING_PLANS: PricingPlan[] = [
       'Dedicated Account Manager & 24/7 SLA Support',
     ],
     ctaLabel: 'Subscribe to Enterprise — $499/mo',
+    stripeUrl: 'https://buy.stripe.com/9B6eV50P4h0x2iHgQS2oE0O',
   },
 ];
 

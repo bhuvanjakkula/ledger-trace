@@ -178,11 +178,23 @@ export default function Landing({
                   <li key={feat}>{feat}</li>
                 ))}
               </ul>
+              <a
+                href={plan.stripeUrl}
+                target="_blank"
+                rel="noreferrer"
+                style={{ textDecoration: 'none', width: '100%', marginTop: 'auto' }}
+              >
+                <button className={plan.highlighted ? '' : 'secondary'} style={{ width: '100%' }}>
+                  {plan.ctaLabel}
+                </button>
+              </a>
               <button
-                className={plan.highlighted ? '' : 'secondary'}
+                type="button"
+                className="text-button"
+                style={{ marginTop: '0.75rem', fontSize: '0.8rem', alignSelf: 'center' }}
                 onClick={() => onSelectPlan(plan.id)}
               >
-                {plan.ctaLabel}
+                Already subscribed? Sign in &amp; activate
               </button>
             </div>
           ))}

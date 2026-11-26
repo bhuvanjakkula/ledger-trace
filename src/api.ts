@@ -331,13 +331,21 @@ export async function confirmPasswordReset(
 export async function completeSubscriptionPayment(
   email: string,
   planId: PlanId,
-  cardholderName: string,
-  cardLast4: string
+  stripeReference: string
 ): Promise<UserProfile> {
   const normalized = email.trim().toLowerCase();
   const plan = PRICING_PLANS.find((p) => p.id === planId);
   if (!plan) {
     throw new ApiError(400, 'Invalid subscription plan selected.');
+  }
+  const ref = stripeReference.trim();
+  const isValidRef =
+    /^(cs_|pi_|in_|sub_|ch_)[A-Za-z0-9_]{6,}$/.test(ref) || /^\d{4}-\d{4}$/.test(ref);
+  if (!isValidRef) {
+    throw new ApiError(
+      400,
+      'Please enter a valid Stripe Payment / Receipt ID from your Stripe confirmation email (e.g., cs_..., pi_..., in_..., sub_..., or 1234-5678).'
+    );
   }
   const accounts = readLocalAccounts();
 
@@ -348,8 +356,7 @@ export async function completeSubscriptionPayment(
       body: JSON.stringify({
         email: normalized,
         plan_id: planId,
-        cardholder_name: cardholderName.trim(),
-        card_last4: cardLast4,
+        stripe_reference: ref,
       }),
     });
     const updatedUser: UserProfile = res.user;
@@ -359,12 +366,15 @@ export async function completeSubscriptionPayment(
     }
     saveSession(updatedUser);
     return updatedUser;
-  } catch {
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 400) {
+      throw err;
+    }
     const existing = accounts[normalized];
     const updated: UserProfile = {
       id: existing?.id || 'usr_' + Math.random().toString(36).slice(2, 10),
       email: normalized,
-      full_name: existing?.full_name || cardholderName.trim(),
+      full_name: existing?.full_name || 'Paid Subscriber',
       role: existing?.role || 'Finance Admin',
       subscription_status: 'active',
       subscription_tier: plan.id,

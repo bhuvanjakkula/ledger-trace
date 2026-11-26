@@ -28,6 +28,7 @@ PRICING_PLANS = {
         "currency": "USD",
         "tagline": "For independent accountants, bookkeepers & small finance teams",
         "monthly_tx_limit": "10,000 transactions / mo",
+        "stripe_url": "https://buy.stripe.com/cNifZ969ofWt1eDbwy2oE0Q",
     },
     "professional": {
         "id": "professional",
@@ -37,6 +38,7 @@ PRICING_PLANS = {
         "currency": "USD",
         "tagline": "For CPA firms, controllers & growing finance departments",
         "monthly_tx_limit": "100,000 transactions / mo",
+        "stripe_url": "https://buy.stripe.com/aFaeV57ds9y53mLasu2oE0P",
     },
     "enterprise": {
         "id": "enterprise",
@@ -46,6 +48,7 @@ PRICING_PLANS = {
         "currency": "USD",
         "tagline": "For multi-entity enterprises, audit practices & CFO offices",
         "monthly_tx_limit": "Unlimited transactions & entities",
+        "stripe_url": "https://buy.stripe.com/9B6eV50P4h0x2iHgQS2oE0O",
     },
 }
 
@@ -137,8 +140,7 @@ class ResetPasswordRequest(BaseModel):
 class CheckoutRequest(BaseModel):
     email: str = Field(..., min_length=5)
     plan_id: str = Field(...)
-    cardholder_name: str = Field(..., min_length=2)
-    card_last4: str = Field(..., min_length=4, max_length=4)
+    stripe_reference: str = Field(..., min_length=6)
 
 
 @router.get("/billing/plans")
@@ -270,10 +272,16 @@ def billing_checkout(payload: CheckoutRequest, session: Session = Depends(get_db
             status_code=400,
             detail={"error": "Invalid plan selected. Choose starter, professional, or enterprise.", "code": "INVALID_PLAN"},
         )
-    if not payload.card_last4.isdigit():
+    ref = payload.stripe_reference.strip()
+    valid_prefix = ref.startswith(("cs_", "pi_", "in_", "sub_", "ch_"))
+    valid_receipt = len(ref) == 9 and ref[4] == "-" and ref[:4].isdigit() and ref[5:].isdigit()
+    if not (valid_prefix or valid_receipt):
         raise HTTPException(
             status_code=400,
-            detail={"error": "Valid payment card details are required to activate your subscription.", "code": "INVALID_PAYMENT"},
+            detail={
+                "error": "Please enter a valid Stripe Payment / Receipt ID (e.g., cs_..., pi_..., in_..., sub_..., or 1234-5678).",
+                "code": "INVALID_PAYMENT",
+            },
         )
     email = payload.email.strip().lower()
     user = session.scalar(select(UserAccount).where(UserAccount.email == email))

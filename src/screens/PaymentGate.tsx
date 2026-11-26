@@ -14,42 +14,22 @@ export default function PaymentGate({
   onLogout: () => void;
 }) {
   const [selectedPlan, setSelectedPlan] = useState<PlanId>(initialPlanId);
-  const [cardholderName, setCardholderName] = useState(user.full_name || '');
-  const [cardNumber, setCardNumber] = useState('');
-  const [expiry, setExpiry] = useState('');
-  const [cvc, setCvc] = useState('');
+  const [stripeReference, setStripeReference] = useState('');
   const [error, setError] = useState('');
   const [processing, setProcessing] = useState(false);
 
   const activePlan = PRICING_PLANS.find((p) => p.id === selectedPlan) || PRICING_PLANS[1];
+  const stripeCheckoutHref = `${activePlan.stripeUrl}?prefilled_email=${encodeURIComponent(user.email)}`;
 
-  async function handleCheckout(e: React.FormEvent<HTMLFormElement>) {
+  async function handleVerifyPayment(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError('');
-    const digits = cardNumber.replace(/\D/g, '');
-    if (digits.length < 12) {
-      setError('Please enter a valid payment card number (at least 12 digits).');
-      return;
-    }
-    if (!/^\d{2}\/\d{2}$/.test(expiry.trim())) {
-      setError('Please enter card expiry in MM/YY format.');
-      return;
-    }
-    if (cvc.replace(/\D/g, '').length < 3) {
-      setError('Please enter a valid 3- or 4-digit security code (CVC).');
-      return;
-    }
     setProcessing(true);
     try {
-      const updated = await completeSubscriptionPayment(
-        user.email,
-        selectedPlan,
-        cardholderName,
-        digits.slice(-4)
-      );
+      const updated = await completeSubscriptionPayment(user.email, selectedPlan, stripeReference);
       onSubscribed(updated);
     } catch (err: any) {
-      setError(err?.message || 'Payment verification failed. Please try again.');
+      setError(err?.message || 'Payment verification failed. Please check your Stripe receipt ID.');
     } finally {
       setProcessing(false);
     }
@@ -60,11 +40,12 @@ export default function PaymentGate({
       <div className="paywall-banner">
         <div>
           <strong style={{ color: '#fca5a5', display: 'block', marginBottom: '0.2rem' }}>
-            Dashboard Access Locked — Paid Subscription Required
+            Dashboard Access Locked — Paid Stripe Subscription Required
           </strong>
           <span style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-            Signed in as <strong>{user.email}</strong>. Without an active monthly USD subscription,
-            users cannot access the LedgerTrace Dashboard, Exceptions Queue, Import Hub, or Audit Log.
+            Signed in as <strong>{user.email}</strong>. Without completing a monthly USD Stripe
+            subscription, users cannot access the LedgerTrace Dashboard, Exceptions Queue, Import
+            Hub, or Audit Log.
           </span>
         </div>
         <button type="button" className="secondary" onClick={onLogout}>
@@ -76,13 +57,15 @@ export default function PaymentGate({
         <p className="eyebrow">SELECT YOUR MONTHLY PLAN (USD)</p>
         <h1 style={{ fontSize: '2.4rem', marginBottom: '0.5rem' }}>Unlock Your LedgerTrace Dashboard</h1>
         <p className="sub" style={{ marginBottom: 0 }}>
-          Choose Starter, Professional, or Enterprise and complete payment to activate immediate access.
+          Choose Starter ($49/mo), Professional ($149/mo), or Enterprise ($499/mo) and complete
+          secure Stripe checkout.
         </p>
       </div>
 
       <div className="pricing-grid" style={{ marginTop: '1.5rem' }}>
         {PRICING_PLANS.map((plan) => {
           const isSelected = plan.id === selectedPlan;
+          const planHref = `${plan.stripeUrl}?prefilled_email=${encodeURIComponent(user.email)}`;
           return (
             <div
               key={plan.id}
@@ -111,85 +94,63 @@ export default function PaymentGate({
                   <li key={f}>{f}</li>
                 ))}
               </ul>
-              <button
-                type="button"
-                className={isSelected ? '' : 'secondary'}
+              <a
+                href={planHref}
+                target="_blank"
+                rel="noreferrer"
+                style={{ textDecoration: 'none', width: '100%', marginTop: 'auto' }}
                 onClick={() => setSelectedPlan(plan.id)}
               >
-                {isSelected ? `Selected: ${plan.name} ($${plan.priceUsd}/mo)` : `Select ${plan.name}`}
-              </button>
+                <button type="button" className={isSelected ? '' : 'secondary'} style={{ width: '100%' }}>
+                  Pay ${plan.priceUsd}/mo via Stripe
+                </button>
+              </a>
             </div>
           );
         })}
       </div>
 
       <div className="panel checkout-panel">
-        <p className="eyebrow">SECURE USD MONTHLY CHECKOUT</p>
+        <p className="eyebrow">STRIPE PAYMENT &amp; ACTIVATION</p>
         <h2 style={{ marginBottom: '0.25rem' }}>
           {activePlan.name} Plan — ${activePlan.priceUsd}.00 / month USD
         </h2>
-        <p className="sub" style={{ fontSize: '0.9rem', marginBottom: '1.5rem' }}>
-          Complete payment below to generate your verified license key and unlock the dashboard immediately.
+        <p className="sub" style={{ fontSize: '0.9rem', marginBottom: '1.25rem' }}>
+          Step 1: Complete your monthly USD payment on Stripe. Step 2: Enter your Stripe payment or
+          receipt ID to unlock your dashboard.
         </p>
+
+        <a
+          href={stripeCheckoutHref}
+          target="_blank"
+          rel="noreferrer"
+          style={{ textDecoration: 'none', display: 'block', marginBottom: '1.5rem' }}
+        >
+          <button type="button" style={{ width: '100%' }}>
+            Step 1: Pay ${activePlan.priceUsd}.00 USD / month on Stripe →
+          </button>
+        </a>
 
         {error && <div className="auth-alert error">{error}</div>}
 
-        <form className="auth-form" onSubmit={handleCheckout}>
+        <form className="auth-form" onSubmit={handleVerifyPayment}>
           <label>
-            Cardholder Name
+            Step 2: Stripe Receipt / Payment Confirmation ID
             <input
               type="text"
               required
-              placeholder="Full name on card"
-              value={cardholderName}
-              onChange={(e) => setCardholderName(e.target.value)}
+              placeholder="e.g. 1234-5678 or pi_3Qx... / cs_live_..."
+              value={stripeReference}
+              onChange={(e) => setStripeReference(e.target.value)}
             />
           </label>
-          <label>
-            Card Number
-            <input
-              type="text"
-              required
-              inputMode="numeric"
-              placeholder="4242 4242 4242 4242"
-              maxLength={19}
-              value={cardNumber}
-              onChange={(e) => setCardNumber(e.target.value)}
-            />
-          </label>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-            <label>
-              Expiry (MM/YY)
-              <input
-                type="text"
-                required
-                placeholder="12/28"
-                maxLength={5}
-                value={expiry}
-                onChange={(e) => setExpiry(e.target.value)}
-              />
-            </label>
-            <label>
-              CVC
-              <input
-                type="password"
-                required
-                placeholder="123"
-                maxLength={4}
-                value={cvc}
-                onChange={(e) => setCvc(e.target.value)}
-              />
-            </label>
-          </div>
-          <button type="submit" disabled={processing} style={{ marginTop: '0.5rem' }}>
-            {processing
-              ? 'Verifying Payment...'
-              : `Pay $${activePlan.priceUsd}.00 USD / month & Unlock Dashboard`}
+          <button type="submit" className="secondary" disabled={processing}>
+            {processing ? 'Verifying Stripe Payment...' : 'Verify Stripe Payment & Unlock Dashboard'}
           </button>
         </form>
 
         <div style={{ marginTop: '1.25rem', fontSize: '0.82rem', color: 'var(--text-secondary)', textAlign: 'center' }}>
-          Billing questions or Enterprise invoicing? Contact{' '}
+          Need billing assistance or manual activation? Email{' '}
           <a href={`mailto:${SUPPORT_EMAIL}`} style={{ color: 'var(--accent-gold)', textDecoration: 'underline' }}>
             {SUPPORT_EMAIL}
           </a>
