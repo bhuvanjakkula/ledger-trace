@@ -9,7 +9,7 @@ def validate_license_key(license_key: str | None) -> bool:
     
     # Mocking external Stripe/License Server validation
     # Real validation would check if the key corresponds to a paid Stripe Checkout Session
-    if license_key.startswith("test_") or license_key.startswith("sk_"):
+    if license_key.startswith("test_") or license_key.startswith("sk_") or license_key.startswith("lt_live_"):
         return True
     
     raise HTTPException(status_code=402, detail=dict(error="Payment Required: Invalid or Expired License Key", code="LICENSE_INVALID"))

@@ -197,3 +197,27 @@ class EvidencePack(Base):
     pdf_path: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=False))
     job: Mapped[Job] = relationship(back_populates="evidence_packs")
+
+
+class UserAccount(Base):
+    __tablename__ = "user_accounts"
+    id: Mapped[str] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(unique=True, index=True)
+    full_name: Mapped[str]
+    password_hash: Mapped[str]
+    role: Mapped[str] = mapped_column(default="Finance Admin", server_default="Finance Admin")
+    subscription_tier: Mapped[str | None] = mapped_column(default=None)
+    subscription_status: Mapped[str] = mapped_column(default="inactive", server_default="inactive")
+    monthly_price_usd: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    license_key: Mapped[str | None] = mapped_column(default=None)
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=False), default=None)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=False), default=utcnow)
+
+
+class PasswordResetToken(Base):
+    __tablename__ = "password_reset_tokens"
+    token: Mapped[str] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=False))
+    used: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=False), default=utcnow)

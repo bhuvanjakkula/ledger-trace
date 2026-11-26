@@ -7,7 +7,7 @@ from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
-DEFAULT_URL = "sqlite:///data/ledgertrace.db"
+DEFAULT_URL = "sqlite:////tmp/ledgertrace.db" if os.environ.get("VERCEL") else "sqlite:///data/ledgertrace.db"
 
 
 def create_data_dir() -> None:

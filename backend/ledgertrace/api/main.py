@@ -6,6 +6,7 @@ from sqlalchemy.orm import sessionmaker
 from ledgertrace import __version__
 from ledgertrace.db.base import Base
 from ledgertrace.db.session import engine_from_url
+from .auth import router as auth_router
 from .deps import get_db
 from .routes import router
 
@@ -24,6 +25,7 @@ async def lifespan(app):
 app = FastAPI(title="LedgerTrace", version=__version__, lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["*"])
 app.include_router(router, prefix="/api")
+app.include_router(auth_router, prefix="/api")
 db_session = get_db  # compatibility for earlier dependency overrides
 
 
